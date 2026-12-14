@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "kr.ac.sejong.reagent",
+    "sha256_cert_fingerprints": ["89:25:E9:34:87:76:1F:F8:B0:92:AC:8E:03:0B:08:A2:EC:C4:84:AB:F8:F4:67:D9:B8:00:D3:25:2E:3D:52:55"]
+  }
+}]
