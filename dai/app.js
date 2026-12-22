@@ -10,15 +10,33 @@ var SCORES = [
 ];
 
 var $ = function (id) { return document.getElementById(id); };
-var state = { dataUrl: null, score: null, reason: '', type: '' };
+var state = { dataUrl: null, score: null, aiScore: null, reason: '', type: '', photoId: '' };
 
 /* ---------- 설정 ---------- */
 function cfg() {
   return {
     url: (localStorage.getItem('dai.server') || '').replace(/\/+$/, ''),
     token: localStorage.getItem('dai.token') || '',
+    user: localStorage.getItem('dai.user') || '',
     keep: localStorage.getItem('dai.keep') !== '0'
   };
+}
+
+// 구글 Apps Script 서버에 보낸다. 미리 검사(preflight)를 피하려고 text/plain 으로 보낸다.
+function ask(payload) {
+  var c = cfg();
+  if (!c.url) return Promise.reject(new Error('판정 서버 주소가 없습니다. 설정(⚙)에서 넣어 주세요.'));
+  return fetch(c.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ key: c.token, user: c.user }, payload))
+  }).then(function (r) {
+    if (!r.ok) throw new Error('서버 응답 ' + r.status);
+    return r.json();
+  }).then(function (d) {
+    if (!d || d.ok === false) throw new Error((d && d.error) || '알 수 없는 오류');
+    return d;
+  });
 }
 
 // 링크로 받은 설정(?server=...&s=암호)을 저장해 두고 주소창을 정리한다.
@@ -27,15 +45,10 @@ function readLink() {
   var changed = false;
   if (q.get('server')) { localStorage.setItem('dai.server', q.get('server').replace(/\/+$/, '')); changed = true; }
   if (q.get('s')) { localStorage.setItem('dai.token', q.get('s')); changed = true; }
+  if (q.get('k')) { localStorage.setItem('dai.token', q.get('k')); changed = true; }
   if (changed && window.history.replaceState) {
     window.history.replaceState({}, '', window.location.pathname);
   }
-}
-
-function headers(c) {
-  var h = { 'Content-Type': 'application/json' };
-  if (c.token) h['X-DAI-Token'] = c.token;
-  return h;
 }
 
 /* ---------- 화면 전환 ---------- */
@@ -100,6 +113,7 @@ function buildPicker() {
       state.score = s.n;
       state.type = s.type;
       state.reason = '직접 선택';
+      state.correctedBy = '사람';
       $('scoreReason').textContent = '직접 선택한 점수입니다.';
       paintScore(s.n);
     });
@@ -109,39 +123,30 @@ function buildPicker() {
 
 /* ---------- 판정 요청 ---------- */
 function judge() {
-  var c = cfg();
-  if (!c.url) {
-    $('scoreReason').textContent = '판정 서버 주소가 없습니다. 설정(⚙)에서 주소를 넣거나 아래에서 직접 골라 주세요.';
-    paintScore(null);
-    return;
-  }
-  $('scoreReason').textContent = '연구실 PC에서 판정 중입니다…';
-  var body = JSON.stringify({
+  $('scoreReason').textContent = '판정 중입니다…';
+  ask({
+    action: 'judge',
     image: state.dataUrl,
     mouse: $('mouseId').value.trim(),
     group: $('groupId').value.trim(),
-    keep: c.keep
-  });
-  fetch(c.url + '/judge', {
-    method: 'POST',
-    headers: headers(c),
-    body: body
-  }).then(function (r) {
-    if (r.status === 401) throw new Error('접속 암호가 맞지 않습니다.');
-    if (!r.ok) throw new Error('서버 응답 ' + r.status);
-    return r.json();
+    keep: cfg().keep
   }).then(function (d) {
     var n = Number(d.score);
-    if (!(n >= 0 && n <= 4)) throw new Error('점수를 읽지 못했습니다.');
+    state.photoId = d.photoId || '';
+    if (!(n >= 0 && n <= 4)) {
+      paintScore(null);
+      $('scoreReason').textContent = (d.reason || '변을 알아보지 못했습니다.') + '\n아래에서 직접 골라 주세요.';
+      return;
+    }
     state.score = n;
-    state.type = String(d.type || SCORES[n].type);
+    state.aiScore = n;
+    state.type = String(d.type ? 'Type ' + d.type : SCORES[n].type);
     state.reason = String(d.reason || '');
     $('scoreReason').textContent = state.reason || '판정 근거가 오지 않았습니다.';
     paintScore(n);
   }).catch(function (e) {
     paintScore(null);
-    $('scoreReason').textContent = '판정하지 못했습니다: ' + e.message +
-      '\n연구실 PC가 켜져 있는지, 같은 네트워크(Tailscale)에 연결됐는지 확인해 주세요. 아래에서 직접 고를 수도 있습니다.';
+    $('scoreReason').textContent = '판정하지 못했습니다: ' + e.message + '\n아래에서 직접 고를 수 있습니다.';
   });
 }
 
@@ -229,14 +234,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
   $('btnJudge').addEventListener('click', function () {
     if (!state.dataUrl) return;
-    state.score = null; state.reason = ''; state.type = '';
+    state.score = null; state.aiScore = null; state.reason = ''; state.type = ''; state.photoId = '';
     paintScore(null);
     show('viewResult');
     judge();
   });
 
   $('btnManual').addEventListener('click', function () {
-    state.score = null; state.reason = ''; state.type = '';
+    state.score = null; state.aiScore = null; state.reason = ''; state.type = ''; state.photoId = '';
     paintScore(null);
     $('scoreReason').textContent = '아래에서 변 상태에 맞는 점수를 골라 주세요.';
     show('viewResult');
@@ -244,24 +249,45 @@ document.addEventListener('DOMContentLoaded', function () {
 
   $('btnSave').addEventListener('click', function () {
     if (state.score === null) { alert('점수를 먼저 정해 주세요.'); return; }
-    var list = loadRecs();
-    list.push({
-      id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-      at: new Date().toISOString(),
-      mouse: $('mouseId').value.trim(),
-      group: $('groupId').value.trim(),
+    var mouse = $('mouseId').value.trim();
+    var group = $('groupId').value.trim();
+    var btn = $('btnSave');
+    btn.disabled = true;
+    btn.textContent = '저장 중…';
+
+    var finish = function (note) {
+      var list = loadRecs();
+      list.push({
+        id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        at: new Date().toISOString(),
+        mouse: mouse, group: group,
+        score: state.score, type: state.type, reason: state.reason,
+        synced: note === ''
+      });
+      saveRecs(list);
+      state.dataUrl = null; state.photoId = '';
+      $('preview').hidden = true;
+      $('shotHint').hidden = false;
+      $('btnJudge').disabled = true;
+      $('fileInput').value = '';
+      btn.disabled = false;
+      btn.textContent = '기록 저장';
+      renderRecs();
+      show('viewRecords');
+      if (note) alert(note);
+    };
+
+    ask({
+      action: 'save',
       score: state.score,
+      aiScore: state.aiScore,
       type: state.type,
-      reason: state.reason
-    });
-    saveRecs(list);
-    state.dataUrl = null;
-    $('preview').hidden = true;
-    $('shotHint').hidden = false;
-    $('btnJudge').disabled = true;
-    $('fileInput').value = '';
-    renderRecs();
-    show('viewRecords');
+      reason: state.reason,
+      photoId: state.photoId,
+      mouse: mouse,
+      group: group
+    }).then(function () { finish(''); })
+      .catch(function (e) { finish('구글 시트에 저장하지 못했습니다: ' + e.message + '\n휴대폰에는 저장했습니다.'); });
   });
 
   $('btnBack').addEventListener('click', function () { show('viewShoot'); });
@@ -269,6 +295,7 @@ document.addEventListener('DOMContentLoaded', function () {
   $('btnBack3').addEventListener('click', function () {
     localStorage.setItem('dai.server', $('serverUrl').value.trim().replace(/\/+$/, ''));
     localStorage.setItem('dai.token', $('serverToken').value.trim());
+    localStorage.setItem('dai.user', $('userName').value.trim());
     localStorage.setItem('dai.keep', $('sendPhoto').checked ? '1' : '0');
     show('viewShoot');
   });
@@ -279,23 +306,19 @@ document.addEventListener('DOMContentLoaded', function () {
     var c = cfg();
     $('serverUrl').value = c.url;
     $('serverToken').value = c.token;
+    $('userName').value = c.user;
     $('sendPhoto').checked = c.keep;
     $('testResult').textContent = '';
     show('viewSettings');
   });
 
   $('btnTest').addEventListener('click', function () {
-    var url = $('serverUrl').value.trim().replace(/\/+$/, '');
-    if (!url) { $('testResult').textContent = '주소를 먼저 넣어 주세요.'; return; }
-    var tok = $('serverToken').value.trim();
-    localStorage.setItem('dai.server', url);
-    localStorage.setItem('dai.token', tok);
+    localStorage.setItem('dai.server', $('serverUrl').value.trim().replace(/\/+$/, ''));
+    localStorage.setItem('dai.token', $('serverToken').value.trim());
+    localStorage.setItem('dai.user', $('userName').value.trim());
     $('testResult').textContent = '확인 중…';
-    fetch(url + '/health', { headers: headers({ token: tok }) }).then(function (r) {
-      if (r.status === 401) return Promise.reject(new Error('접속 암호가 맞지 않습니다.'));
-      return r.ok ? r.json() : Promise.reject(new Error('응답 ' + r.status));
-    }).then(function (d) {
-      $('testResult').textContent = '연결됨 · 모델 ' + String(d.model || '(이름 없음)');
+    ask({ action: 'list', limit: 1 }).then(function () {
+      $('testResult').textContent = '연결됐습니다.';
     }).catch(function (e) {
       $('testResult').textContent = '연결 실패: ' + e.message;
     });

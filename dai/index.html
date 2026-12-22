@@ -75,17 +75,21 @@
   <!-- 설정 화면 -->
   <section id="viewSettings" class="view">
     <label class="field">
-      <span>판정 서버 주소</span>
-      <input id="serverUrl" type="url" placeholder="https://tg-401.tail23c5cc.ts.net:8711" autocomplete="off">
+      <span>서버 주소</span>
+      <input id="serverUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
     </label>
     <label class="field">
-      <span>접속 암호</span>
-      <input id="serverToken" type="text" placeholder="연구실에서 받은 암호" autocomplete="off">
+      <span>연구실 비밀번호</span>
+      <input id="serverToken" type="text" placeholder="연구실에서 받은 비밀번호" autocomplete="off">
     </label>
-    <p class="sub">연구실 PC(TG_401)의 판정 서버 주소입니다. 사진은 이 서버 안에만 저장됩니다.</p>
+    <label class="field">
+      <span>내 이름</span>
+      <input id="userName" type="text" placeholder="기록자 이름" autocomplete="off">
+    </label>
+    <p class="sub">기록은 연구실 구글 시트에, 사진은 구글 드라이브에 저장됩니다.</p>
     <label class="check">
       <input id="sendPhoto" type="checkbox" checked>
-      <span>판정한 사진을 서버에 모아두기 (나중에 전용 모델 학습용)</span>
+      <span>판정한 사진을 구글 드라이브에 모아두기 (나중에 전용 모델 학습용)</span>
     </label>
     <button id="btnTest" class="btn ghost">연결 확인</button>
     <p id="testResult" class="sub"></p>
