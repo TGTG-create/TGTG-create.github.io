@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DAI 변 상태 점수</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f6feb">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>DAI 변 상태 점수</h1>
+  <button id="btnSettings" class="icon-btn" aria-label="설정">⚙</button>
+</header>
+
+<main>
+  <!-- 촬영 화면 -->
+  <section id="viewShoot" class="view active">
+    <div class="shot-area">
+      <img id="preview" alt="촬영한 변 사진 미리보기" hidden>
+      <div id="shotHint" class="hint">
+        <p class="big">흰 종이 위에 변을 놓고<br>바로 위에서 찍어 주세요</p>
+        <ul>
+          <li>그림자 없이, 플래시 끄고</li>
+          <li>변이 화면의 1/3 이상 차도록</li>
+          <li>옆에 자나 동전 같은 기준물</li>
+        </ul>
+      </div>
+    </div>
+
+    <label class="btn primary" for="fileInput">사진 찍기</label>
+    <input id="fileInput" type="file" accept="image/*" capture="environment" hidden>
+
+    <div class="row">
+      <label class="field">
+        <span>마우스 번호</span>
+        <input id="mouseId" type="text" inputmode="text" placeholder="예: C2-M3" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>군</span>
+        <input id="groupId" type="text" placeholder="예: DSS" autocomplete="off">
+      </label>
+    </div>
+
+    <button id="btnJudge" class="btn primary" disabled>점수 판정</button>
+    <button id="btnManual" class="btn ghost">직접 고르기</button>
+    <button id="btnRecords" class="btn ghost">기록 보기</button>
+  </section>
+
+  <!-- 결과 화면 -->
+  <section id="viewResult" class="view">
+    <div id="scoreBox" class="score-box">
+      <div class="score-num" id="scoreNum">-</div>
+      <div class="score-label" id="scoreLabel">판정 중…</div>
+    </div>
+    <p id="scoreReason" class="reason"></p>
+
+    <p class="sub">다르면 아래에서 고쳐 주세요.</p>
+    <div id="scorePicker" class="picker"></div>
+
+    <button id="btnSave" class="btn primary">기록 저장</button>
+    <button id="btnBack" class="btn ghost">다시 찍기</button>
+  </section>
+
+  <!-- 기록 화면 -->
+  <section id="viewRecords" class="view">
+    <div id="recordList" class="records"></div>
+    <button id="btnExport" class="btn primary">CSV 내보내기</button>
+    <button id="btnBack2" class="btn ghost">돌아가기</button>
+  </section>
+
+  <!-- 설정 화면 -->
+  <section id="viewSettings" class="view">
+    <label class="field">
+      <span>판정 서버 주소</span>
+      <input id="serverUrl" type="url" placeholder="https://tg-401.tail23c5cc.ts.net:8711" autocomplete="off">
+    </label>
+    <p class="sub">연구실 PC(TG_401)의 판정 서버 주소입니다. 사진은 이 서버 안에만 저장됩니다.</p>
+    <label class="check">
+      <input id="sendPhoto" type="checkbox" checked>
+      <span>판정한 사진을 서버에 모아두기 (나중에 전용 모델 학습용)</span>
+    </label>
+    <button id="btnTest" class="btn ghost">연결 확인</button>
+    <p id="testResult" class="sub"></p>
+    <button id="btnBack3" class="btn primary">돌아가기</button>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
