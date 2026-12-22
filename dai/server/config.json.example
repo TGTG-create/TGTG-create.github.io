@@ -1,8 +1,0 @@
-{
-  "host": "127.0.0.1",
-  "port": 8711,
-  "ollama": "http://127.0.0.1:11434",
-  "model": "qwen3-vl:32b",
-  "save_dir": "D:\\DAI_photos",
-  "token": ""
-}
