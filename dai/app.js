@@ -16,8 +16,26 @@ var state = { dataUrl: null, score: null, reason: '', type: '' };
 function cfg() {
   return {
     url: (localStorage.getItem('dai.server') || '').replace(/\/+$/, ''),
+    token: localStorage.getItem('dai.token') || '',
     keep: localStorage.getItem('dai.keep') !== '0'
   };
+}
+
+// 링크로 받은 설정(?server=...&s=암호)을 저장해 두고 주소창을 정리한다.
+function readLink() {
+  var q = new URLSearchParams(window.location.search);
+  var changed = false;
+  if (q.get('server')) { localStorage.setItem('dai.server', q.get('server').replace(/\/+$/, '')); changed = true; }
+  if (q.get('s')) { localStorage.setItem('dai.token', q.get('s')); changed = true; }
+  if (changed && window.history.replaceState) {
+    window.history.replaceState({}, '', window.location.pathname);
+  }
+}
+
+function headers(c) {
+  var h = { 'Content-Type': 'application/json' };
+  if (c.token) h['X-DAI-Token'] = c.token;
+  return h;
 }
 
 /* ---------- 화면 전환 ---------- */
@@ -106,9 +124,10 @@ function judge() {
   });
   fetch(c.url + '/judge', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: headers(c),
     body: body
   }).then(function (r) {
+    if (r.status === 401) throw new Error('접속 암호가 맞지 않습니다.');
     if (!r.ok) throw new Error('서버 응답 ' + r.status);
     return r.json();
   }).then(function (d) {
@@ -192,6 +211,7 @@ function exportCsv() {
 
 /* ---------- 시작 ---------- */
 document.addEventListener('DOMContentLoaded', function () {
+  readLink();
   buildPicker();
 
   $('fileInput').addEventListener('change', function (e) {
@@ -247,7 +267,8 @@ document.addEventListener('DOMContentLoaded', function () {
   $('btnBack').addEventListener('click', function () { show('viewShoot'); });
   $('btnBack2').addEventListener('click', function () { show('viewShoot'); });
   $('btnBack3').addEventListener('click', function () {
-    localStorage.setItem('dai.server', $('serverUrl').value.trim());
+    localStorage.setItem('dai.server', $('serverUrl').value.trim().replace(/\/+$/, ''));
+    localStorage.setItem('dai.token', $('serverToken').value.trim());
     localStorage.setItem('dai.keep', $('sendPhoto').checked ? '1' : '0');
     show('viewShoot');
   });
@@ -257,6 +278,7 @@ document.addEventListener('DOMContentLoaded', function () {
   $('btnSettings').addEventListener('click', function () {
     var c = cfg();
     $('serverUrl').value = c.url;
+    $('serverToken').value = c.token;
     $('sendPhoto').checked = c.keep;
     $('testResult').textContent = '';
     show('viewSettings');
@@ -265,9 +287,12 @@ document.addEventListener('DOMContentLoaded', function () {
   $('btnTest').addEventListener('click', function () {
     var url = $('serverUrl').value.trim().replace(/\/+$/, '');
     if (!url) { $('testResult').textContent = '주소를 먼저 넣어 주세요.'; return; }
+    var tok = $('serverToken').value.trim();
     localStorage.setItem('dai.server', url);
+    localStorage.setItem('dai.token', tok);
     $('testResult').textContent = '확인 중…';
-    fetch(url + '/health').then(function (r) {
+    fetch(url + '/health', { headers: headers({ token: tok }) }).then(function (r) {
+      if (r.status === 401) return Promise.reject(new Error('접속 암호가 맞지 않습니다.'));
       return r.ok ? r.json() : Promise.reject(new Error('응답 ' + r.status));
     }).then(function (d) {
       $('testResult').textContent = '연결됨 · 모델 ' + String(d.model || '(이름 없음)');

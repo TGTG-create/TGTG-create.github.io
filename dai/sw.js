@@ -1,4 +1,4 @@
-var CACHE = 'dai-v1';
+var CACHE = 'dai-v2';
 var FILES = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', function (e) {

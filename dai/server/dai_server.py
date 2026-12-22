@@ -12,6 +12,7 @@ import json
 import os
 import re
 import sys
+import urllib.parse
 import urllib.request
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -22,7 +23,8 @@ DEFAULTS = {
     "port": 8711,
     "ollama": "http://127.0.0.1:11434",
     "model": "qwen3-vl:32b",
-    "save_dir": r"C:\Users\tglim\OneDrive\바탕 화면\임시폴더\DAI score 평가",
+    "save_dir": r"D:\DAI_photos",
+    "token": "",
     "max_bytes": 12 * 1024 * 1024,
 }
 
@@ -67,11 +69,11 @@ Type 7   -> 4점 (고형물 없는 완전 액체 상태)
 
 TYPE_TO_SCORE = {1: 0, 2: 0, 3: 0, 4: 1, 5: 2, 6: 3, 7: 4}
 SCORE_DIR = {
-    0: "변굳기_0_정상",
-    1: "변굳기_1_매끄러운변",
-    2: "변굳기_2_무른덩어리",
-    3: "변굳기_3_풀어진변",
-    4: "변굳기_4_액체",
+    0: "0_고형변_Type1-3",
+    1: "1_매끄러운변_Type4",
+    2: "2_무른덩어리_Type5",
+    3: "3_풀어진변_Type6",
+    4: "4_액체_Type7",
 }
 
 
@@ -132,6 +134,20 @@ def save_photo(raw, score, mouse, group):
     return name
 
 
+def token_ok(handler):
+    """접속 암호 확인. config의 token이 비어 있으면 누구나 쓸 수 있다."""
+    want = str(CFG.get("token") or "")
+    if not want:
+        return True
+    given = handler.headers.get("X-DAI-Token") or ""
+    if not given and "?" in handler.path:
+        q = handler.path.split("?", 1)[1]
+        for part in q.split("&"):
+            if part.startswith("s="):
+                given = urllib.parse.unquote(part[2:])
+    return given == want
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -151,19 +167,25 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-DAI-Token")
         self.send_header("Content-Length", "0")
         self.end_headers()
 
     def do_GET(self):
-        if self.path.rstrip("/") in ("/health", ""):
+        if not token_ok(self):
+            self._send(401, {"error": "접속 암호가 맞지 않습니다."})
+            return
+        if self.path.split("?")[0].rstrip("/") in ("/health", ""):
             self._send(200, {"ok": True, "model": CFG["model"]})
         else:
             self._send(404, {"error": "없는 주소"})
 
     def do_POST(self):
-        if self.path.rstrip("/") != "/judge":
+        if self.path.split("?")[0].rstrip("/") != "/judge":
             self._send(404, {"error": "없는 주소"})
+            return
+        if not token_ok(self):
+            self._send(401, {"error": "접속 암호가 맞지 않습니다."})
             return
         try:
             length = int(self.headers.get("Content-Length") or 0)
@@ -193,10 +215,12 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    srv = ThreadingHTTPServer(("0.0.0.0", int(CFG["port"])), Handler)
-    print("DAI 판정 서버 시작: http://0.0.0.0:%s" % CFG["port"])
+    host = str(CFG.get("host") or "127.0.0.1")
+    srv = ThreadingHTTPServer((host, int(CFG["port"])), Handler)
+    print("DAI 판정 서버 시작: http://%s:%s" % (host, CFG["port"]))
     print("모델: %s  /  Ollama: %s" % (CFG["model"], CFG["ollama"]))
     print("사진 저장 폴더: %s" % CFG["save_dir"])
+    print("접속 암호: %s" % ("설정됨" if CFG.get("token") else "없음"))
     srv.serve_forever()
 
 
