@@ -9,10 +9,12 @@
 
 // ===== 꼭 바꿔야 하는 값 =====
 const SECRET = 'change-me';   // 앱과 서버가 함께 쓰는 비밀번호 (앱 설정에 같은 값을 넣는다)
+const SHEET_ID = '';          // 기록을 쌓을 스프레드시트 ID. 시트에 붙인 스크립트면 비워 둔다
 // Gemini API 키는 코드에 적지 않고 스크립트 속성 GEMINI_KEY 에 넣는다 (설치안내.md 참고)
 // ============================
 
-const MODEL = 'gemini-flash-latest';          // 안 되면 자동으로 쓸 수 있는 flash 모델을 찾는다
+const MODEL = 'gemini-3.6-flash';            // 기본 모델
+const FALLBACKS = ['gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest'];  // 혼잡하면 차례로
 const DRIVE_ROOT = 'DAI score 사진';
 const SHEET_NAME = '기록';
 const HEADERS = ['기록ID', '날짜', '시각', '기록자', '마우스', '군', 'AI점수', '최종점수', 'Type', '판정근거', '사진'];
@@ -123,16 +125,21 @@ function askGemini(key, base64) {
     }
   };
 
-  let model = currentModel();
-  let res = callModel(key, model, body);
-  if (res.getResponseCode() === 404) {       // 모델 이름이 바뀌었으면 쓸 수 있는 flash 모델을 찾는다
-    model = findFlashModel(key);
-    if (!model) throw new Error('쓸 수 있는 Gemini 모델을 찾지 못했습니다.');
-    PropertiesService.getScriptProperties().setProperty('MODEL', model);
-    res = callModel(key, model, body);
+  const tries = [currentModel()].concat(FALLBACKS.filter(function (m) { return m !== currentModel(); }));
+  let res = null, last = '';
+  for (let i = 0; i < tries.length; i++) {
+    for (let attempt = 0; attempt < 2; attempt++) {     // 혼잡(503)·한도(429)면 한 번 더
+      res = callModel(key, tries[i], body);
+      const code = res.getResponseCode();
+      if (code === 200) { i = tries.length; break; }
+      last = code + ': ' + res.getContentText().slice(0, 200);
+      if (code === 503 || code === 429) { Utilities.sleep(2000); continue; }
+      break;                                            // 404 등은 다음 모델로
+    }
+    if (res && res.getResponseCode() === 200) break;
   }
-  if (res.getResponseCode() !== 200) {
-    throw new Error('Gemini 응답 ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 300));
+  if (!res || res.getResponseCode() !== 200) {
+    throw new Error('지금 구글 판정 서버가 혼잡합니다. 잠시 뒤 다시 시도해 주세요. (' + last + ')');
   }
 
   const json = JSON.parse(res.getContentText());
@@ -207,7 +214,7 @@ function movePhoto(photoId, score) {
 
 // ---------- 시트 ----------
 function sheet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(SHEET_NAME);
   if (!sh) {
     sh = ss.insertSheet(SHEET_NAME);
