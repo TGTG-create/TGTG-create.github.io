@@ -1,0 +1,6 @@
+{
+  "port": 8711,
+  "ollama": "http://127.0.0.1:11434",
+  "model": "qwen3-vl:32b",
+  "save_dir": "C:\\Users\\tglim\\OneDrive\\바탕 화면\\임시폴더\\DAI score 평가"
+}
