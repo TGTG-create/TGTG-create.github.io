@@ -30,6 +30,7 @@ main{padding:16px; max-width:560px; margin:0 auto}
   min-height:220px; display:flex; align-items:center; justify-content:center;
   overflow:hidden; margin-bottom:14px;
 }
+[hidden]{display:none !important}
 #preview{width:100%; display:block}
 .hint{padding:22px 18px; text-align:center; color:var(--sub)}
 .hint .big{font-size:18px; font-weight:600; color:var(--ink); margin:0 0 12px}
