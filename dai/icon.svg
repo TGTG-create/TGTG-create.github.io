@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="110" fill="#1f6feb"/>
+  <circle cx="168" cy="168" r="34" fill="#fff"/>
+  <circle cx="256" cy="150" r="34" fill="#fff"/>
+  <circle cx="344" cy="168" r="34" fill="#fff"/>
+  <path d="M120 300c40-26 90-26 136 0s96 26 136 0v46c-40 26-90 26-136 0s-96-26-136 0z" fill="#fff" opacity=".95"/>
+  <text x="256" y="452" font-family="sans-serif" font-size="96" font-weight="700" fill="#fff" text-anchor="middle">DAI</text>
+</svg>

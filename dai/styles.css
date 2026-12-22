@@ -1,0 +1,95 @@
+:root{
+  --bg:#f6f7f9; --card:#fff; --ink:#15181d; --sub:#5b6370;
+  --line:#e2e5ea; --blue:#1f6feb; --blue-d:#1757bd;
+  --s0:#2e7d32; --s1:#7cb342; --s2:#f9a825; --s3:#ef6c00; --s4:#c62828;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  background:var(--bg); color:var(--ink);
+  font-size:17px; line-height:1.5;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+header{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 16px; background:var(--card); border-bottom:1px solid var(--line);
+  position:sticky; top:0; z-index:5;
+}
+h1{font-size:19px; font-weight:700; margin:0; letter-spacing:-.02em}
+.icon-btn{
+  background:none; border:none; font-size:22px; line-height:1;
+  padding:6px 8px; cursor:pointer; color:var(--sub);
+}
+main{padding:16px; max-width:560px; margin:0 auto}
+.view{display:none}
+.view.active{display:block}
+
+.shot-area{
+  background:var(--card); border:1px solid var(--line); border-radius:14px;
+  min-height:220px; display:flex; align-items:center; justify-content:center;
+  overflow:hidden; margin-bottom:14px;
+}
+#preview{width:100%; display:block}
+.hint{padding:22px 18px; text-align:center; color:var(--sub)}
+.hint .big{font-size:18px; font-weight:600; color:var(--ink); margin:0 0 12px}
+.hint ul{margin:0; padding-left:18px; text-align:left; font-size:15px}
+.hint li{margin:3px 0}
+
+.btn{
+  display:block; width:100%; text-align:center;
+  padding:16px; margin:10px 0; border-radius:12px;
+  font-family:inherit; font-size:18px; font-weight:600;
+  border:1px solid var(--line); background:var(--card); color:var(--ink);
+  cursor:pointer;
+}
+.btn.primary{background:var(--blue); border-color:var(--blue); color:#fff}
+.btn.primary:disabled{background:#b9c3d1; border-color:#b9c3d1; cursor:default}
+.btn.ghost{background:var(--card); color:var(--sub)}
+
+.row{display:flex; gap:10px}
+.field{display:block; flex:1; margin:10px 0}
+.field span{display:block; font-size:14px; color:var(--sub); margin-bottom:5px}
+.field input{
+  width:100%; padding:13px; font-family:inherit; font-size:17px;
+  border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink);
+}
+.check{display:flex; gap:10px; align-items:flex-start; margin:14px 0; font-size:15px}
+.check input{width:20px; height:20px; margin-top:2px}
+.sub{color:var(--sub); font-size:14px; margin:8px 0}
+
+.score-box{
+  background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:24px; text-align:center; margin-bottom:12px;
+}
+.score-num{font-size:72px; font-weight:800; line-height:1; letter-spacing:-.04em}
+.score-label{font-size:18px; font-weight:600; margin-top:8px}
+.score-box.s0 .score-num{color:var(--s0)}
+.score-box.s1 .score-num{color:var(--s1)}
+.score-box.s2 .score-num{color:var(--s2)}
+.score-box.s3 .score-num{color:var(--s3)}
+.score-box.s4 .score-num{color:var(--s4)}
+.reason{
+  background:var(--card); border:1px solid var(--line); border-radius:12px;
+  padding:14px; font-size:15px; color:var(--sub); margin:0 0 14px; white-space:pre-wrap;
+}
+
+.picker{display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-bottom:16px}
+.pick{
+  padding:12px 4px; border-radius:10px; border:1px solid var(--line);
+  background:var(--card); font-family:inherit; cursor:pointer; text-align:center;
+}
+.pick b{display:block; font-size:24px; font-weight:800}
+.pick small{display:block; font-size:11px; color:var(--sub); margin-top:3px; line-height:1.25}
+.pick.on{border-color:var(--blue); background:#eaf2fe; box-shadow:inset 0 0 0 1px var(--blue)}
+
+.records{margin-bottom:14px}
+.rec{
+  background:var(--card); border:1px solid var(--line); border-radius:12px;
+  padding:12px 14px; margin-bottom:8px; display:flex; align-items:center; gap:12px;
+}
+.rec .n{font-size:26px; font-weight:800; width:34px; text-align:center}
+.rec .t{flex:1; font-size:15px}
+.rec .t small{display:block; color:var(--sub); font-size:13px}
+.rec .del{background:none; border:none; color:var(--sub); font-size:18px; cursor:pointer; padding:4px 6px}
+.empty{color:var(--sub); text-align:center; padding:30px 0}
